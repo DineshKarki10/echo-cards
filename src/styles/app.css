@@ -1,0 +1,187 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+#app {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: clamp(1rem, 4vw, 2.5rem);
+}
+
+.game {
+  width: min(100%, 38rem);
+}
+
+.game-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.game h1 {
+  margin: 0;
+  font-size: clamp(2rem, 6vw, 3rem);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.game-subtitle {
+  margin: 0.5rem 0 0;
+  color: var(--muted);
+  max-width: 32ch;
+  line-height: 1.45;
+}
+
+.button {
+  font: inherit;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 0.7rem 1.25rem;
+  cursor: pointer;
+  transition:
+    transform var(--transition),
+    background-color var(--transition);
+}
+
+.button-primary {
+  flex-shrink: 0;
+  border: 2px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.game-stats {
+  margin: 0 0 1rem;
+  color: var(--muted);
+  font-weight: 650;
+  line-height: 1.5;
+}
+
+.board-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--gap);
+}
+
+.card {
+  aspect-ratio: 3 / 4;
+  display: grid;
+  place-items: center;
+  padding: 0.5rem;
+  font: inherit;
+  font-weight: 800;
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(circle at 30% 25%, rgb(255 255 255 / 0.22), transparent 45%),
+    var(--card-back);
+  color: var(--card-back-ink);
+  cursor: pointer;
+  transition:
+    transform var(--transition),
+    background-color var(--transition),
+    border-color var(--transition);
+}
+
+.card-face {
+  font-size: clamp(1.8rem, 8vw, 3.2rem);
+  line-height: 1;
+}
+
+.card.is-face-up {
+  background: var(--card-face);
+  border-color: var(--accent);
+  color: var(--ink);
+  cursor: default;
+  animation: card-in var(--transition);
+}
+
+.card.is-matched {
+  background: var(--matched);
+  border-color: var(--matched);
+  color: var(--matched-ink);
+}
+
+.button:focus-visible,
+.card:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px var(--focus-ring);
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0.4;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (hover: hover) {
+  .button-primary:hover {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+    transform: translateY(-1px);
+  }
+
+  .card:not(.is-face-up):hover {
+    transform: translateY(-3px);
+  }
+}
+
+@media (max-width: 560px) {
+  .game-header {
+    flex-direction: column;
+  }
+
+  .button-primary {
+    width: 100%;
+  }
+
+  .board-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --transition: 0ms;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .card.is-face-up {
+    animation: none;
+  }
+}

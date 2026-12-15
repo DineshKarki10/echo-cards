@@ -1,0 +1,24 @@
+:root {
+  color-scheme: light;
+  --bg: #f7f4ee;
+  --surface: #fffdf8;
+  --ink: #172033;
+  --muted: #46536a;
+  --accent: #14532d;
+  --accent-hover: #166534;
+  --accent-ink: #ffffff;
+  --card-back: #1e40af;
+  --card-back-ink: #ffffff;
+  --card-face: #ffffff;
+  --matched: #166534;
+  --matched-ink: #ffffff;
+  --border: #b9b09a;
+  --focus: #ffbf47;
+  --focus-ring: #172033;
+  --radius: 14px;
+  --gap: clamp(0.55rem, 2vw, 0.9rem);
+  --transition: 180ms ease;
+  font-family:
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica,
+    Arial, sans-serif;
+}
