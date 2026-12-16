@@ -16,6 +16,18 @@ Flip two cards at a time and match every pair in as few moves as possible.
 - Match all 6 pairs to win, then choose **New game** to play again with a
   freshly shuffled board.
 
+### Two-player mode
+
+Choose **Two players** above the board for local pass-and-play on one device:
+
+- A **match** scores a pair for the player whose turn it is and they go again.
+- A **miss** flips the cards back and passes the turn to the other player.
+- When the board is cleared, the player with more pairs wins; equal pairs is a
+  tie. The starter alternates each round and the series score (wins per player)
+  is kept between visits.
+
+No network connection is needed — everything happens in the browser.
+
 The six pairs in a game are, in order: circle (●), triangle (▲), square (■),
 diamond (◆), star (★), and heart (♥).
 
@@ -38,16 +50,20 @@ A perfect game scores 600. Your best score is kept between visits (see
 - **Pure state machine** — game flow (`idle → one-revealed → resolving → won`)
   lives in `src/game/` with no DOM, UI, or storage imports. Invalid
   transitions are no-ops that return the current state unchanged.
+- **Two-player mode** — local pass-and-play with turn stealing on a miss,
+  per-player scores, alternating starters, and a persisted series tally.
 - **Persistent best score** — stored locally with a versioned schema and
   validation; corrupt or outdated saves fall back to defaults instead of
-  breaking the game.
+  breaking the game. Version 1 saves are migrated automatically.
 - **Accessible by design** — cards are real `<button>` elements with
   `aria-label`s, a polite `aria-live` announcer reports reveals, matches, and
   misses, focus is preserved across re-renders with a visible
   `:focus-visible` ring, and `prefers-reduced-motion` disables animation.
-- **Responsive** — four-column board on wide screens, three columns at
-  560 px and below.
-- **Tiny** — the production JavaScript bundle is about 3.3 kB gzipped.
+- **Responsive on every device** — fluid type, spacing, and card sizing from
+  280 px phones to large desktops; 4-column board in portrait, 6-column board
+  in short landscape viewports, safe-area insets for notched screens,
+  `dvh`-safe full-height layout, and 44 px+ touch targets.
+- **Tiny** — the production JavaScript bundle is about 4.6 kB gzipped.
 
 ## Getting started
 
@@ -80,12 +96,12 @@ echo-cards/
 ├── src/
 │   ├── main.ts             # Bootstrap: seed, game loop, timing, wiring
 │   ├── game/               # Pure logic — no DOM, UI, or storage imports
-│   │   ├── types.ts        # Phase, Card, GameState, Action types
+│   │   ├── types.ts        # Mode, Player, Phase, Card, GameState, Action types
 │   │   ├── rng.ts          # Seeded RNG (mulberry32-style)
 │   │   ├── shuffle.ts      # Fisher–Yates shuffle
 │   │   ├── deck.ts         # Default symbols and deck creation
-│   │   ├── state-machine.ts# transition() and initialState
-│   │   └── score.ts        # computeScore() and computeAccuracy()
+│   │   ├── state-machine.ts# transition() and initialState (solo + versus)
+│   │   └── score.ts        # computeScore(), computeAccuracy(), computePlayerScore()
 │   ├── store/
 │   │   └── storage.ts      # Versioned, validated localStorage persistence
 │   ├── ui/
@@ -111,21 +127,27 @@ echo-cards/
 
 ## Persistence
 
-Results are saved to `localStorage` under the key `echo-cards:save:v1`:
+Results are saved to `localStorage` under the key `echo-cards:save:v2`:
 
 ```json
 {
-  "version": 1,
+  "version": 2,
+  "mode": "solo",
   "bestScore": 0,
   "bestAccuracy": 0,
   "gamesPlayed": 0,
-  "gamesWon": 0
+  "gamesWon": 0,
+  "versusWins": [0, 0]
 }
 ```
 
-A result is recorded when a game is won. Reads are validated and clamped,
-writes are best-effort — if storage is unavailable or the saved data is
-invalid, the game simply starts from defaults.
+Solo results update the best score/accuracy when a game is won; versus rounds
+update `versusWins` (and `gamesPlayed`). The chosen mode is remembered.
+
+Saves written by the previous version under `echo-cards:save:v1` are migrated
+on first load (keeping best score, accuracy, and game counts). Reads are
+validated and clamped, writes are best-effort — if storage is unavailable or
+the saved data is invalid, the game simply starts from defaults.
 
 ## Testing
 
@@ -134,8 +156,9 @@ npm test
 ```
 
 The suite (Vitest) covers the seeded RNG, shuffle, deck validation, the
-state machine (including invalid transitions), scoring, and storage
-sanitisation — 6 test files, 27 tests:
+state machine (solo and two-player turn order, including invalid
+transitions), scoring, and storage sanitisation/migration — 6 test files,
+38 tests:
 
 ```text
 tests/
@@ -161,3 +184,7 @@ npm run build
 Project conventions (layering rules, accessibility requirements, bundle-size
 budget, module order) are documented in [AGENTS.md](AGENTS.md). When in
 doubt, follow it.
+
+## Credits
+
+Developed by Dinesh Karki.

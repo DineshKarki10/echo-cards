@@ -1,4 +1,23 @@
-import type { Action, Card, GameState } from './types';
+import type {
+  Action,
+  Card,
+  GameState,
+  Mode,
+  PlayerId,
+  PlayerState,
+  Winner,
+} from './types';
+
+const PLAYER_NAMES: readonly [string, string] = ['Player 1', 'Player 2'];
+
+export function createPlayer(id: PlayerId): PlayerState {
+  return {
+    id,
+    name: PLAYER_NAMES[id],
+    matches: 0,
+    misses: 0,
+  };
+}
 
 export const initialState: GameState = {
   phase: 'idle',
@@ -8,7 +27,46 @@ export const initialState: GameState = {
   moves: 0,
   matches: 0,
   misses: 0,
+  mode: 'solo',
+  players: [createPlayer(0)],
+  currentPlayer: 0,
+  starter: 0,
+  winner: null,
 };
+
+function createPlayers(mode: Mode): PlayerState[] {
+  return mode === 'versus'
+    ? [createPlayer(0), createPlayer(1)]
+    : [createPlayer(0)];
+}
+
+function otherPlayer(id: PlayerId): PlayerId {
+  return id === 0 ? 1 : 0;
+}
+
+function withPlayer(
+  players: readonly PlayerState[],
+  id: PlayerId,
+  update: (player: PlayerState) => PlayerState,
+): PlayerState[] {
+  return players.map((player) => (player.id === id ? update(player) : player));
+}
+
+function winnerOf(players: readonly PlayerState[]): Winner {
+  const first = players[0];
+  const second = players[1];
+
+  if (first === undefined) {
+    return null;
+  }
+  if (second === undefined) {
+    return 0;
+  }
+  if (first.matches === second.matches) {
+    return 'tie';
+  }
+  return first.matches > second.matches ? 0 : 1;
+}
 
 function isValidDeck(deck: readonly Card[]): boolean {
   if (deck.length < 2 || deck.length % 2 === 1) {
@@ -45,6 +103,11 @@ export function transition(state: GameState, action: Action): GameState {
       if (!isValidDeck(action.deck)) {
         return state;
       }
+
+      const mode: Mode = action.mode ?? 'solo';
+      const starter: PlayerId =
+        mode === 'versus' ? (action.starter ?? 0) : 0;
+
       return {
         phase: 'idle',
         deck: action.deck.map((card) => ({
@@ -57,6 +120,11 @@ export function transition(state: GameState, action: Action): GameState {
         moves: 0,
         matches: 0,
         misses: 0,
+        mode,
+        players: createPlayers(mode),
+        currentPlayer: starter,
+        starter,
+        winner: null,
       };
     }
     case 'FLIP': {
@@ -126,13 +194,21 @@ export function transition(state: GameState, action: Action): GameState {
             ? { ...card, faceUp: true, matched: true }
             : card,
         );
+        const players = withPlayer(state.players, state.currentPlayer, (player) => ({
+          ...player,
+          matches: player.matches + 1,
+        }));
+        const complete = deck.every((card) => card.matched);
+
         return {
           ...state,
-          phase: deck.every((card) => card.matched) ? 'won' : 'idle',
+          phase: complete ? 'won' : 'idle',
           deck,
           flippedIds: [],
           moves: state.moves + 1,
           matches: state.matches + 1,
+          players,
+          winner: complete ? winnerOf(players) : null,
         };
       }
 
@@ -141,6 +217,11 @@ export function transition(state: GameState, action: Action): GameState {
           ? { ...card, faceUp: false }
           : card,
       );
+      const players = withPlayer(state.players, state.currentPlayer, (player) => ({
+        ...player,
+        misses: player.misses + 1,
+      }));
+
       return {
         ...state,
         phase: 'idle',
@@ -148,6 +229,9 @@ export function transition(state: GameState, action: Action): GameState {
         flippedIds: [],
         moves: state.moves + 1,
         misses: state.misses + 1,
+        players,
+        currentPlayer:
+          state.mode === 'versus' ? otherPlayer(state.currentPlayer) : 0,
       };
     }
   }

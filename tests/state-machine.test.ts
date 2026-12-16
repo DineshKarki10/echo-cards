@@ -180,3 +180,114 @@ describe('state-machine transition', () => {
     expect(fresh.moves).toBe(0);
   });
 });
+
+function startedVersus(
+  pairCount = 2,
+  seed = 7,
+  starter: 0 | 1 = 0,
+): GameState {
+  return transition(initialState, {
+    type: 'START',
+    deck: createDeck(DEFAULT_SYMBOLS, pairCount, createRng(seed)),
+    seed,
+    mode: 'versus',
+    starter,
+  });
+}
+
+function playPair(state: GameState, firstId: string, secondId: string): GameState {
+  return transition(flip(flip(state, firstId), secondId), { type: 'RESOLVE' });
+}
+
+describe('state-machine versus mode', () => {
+  it('START sets up two players and honours the starter', () => {
+    const state = startedVersus(2, 7, 1);
+
+    expect(state.mode).toBe('versus');
+    expect(state.players.map((player) => player.name)).toEqual([
+      'Player 1',
+      'Player 2',
+    ]);
+    expect(state.currentPlayer).toBe(1);
+    expect(state.winner).toBeNull();
+    expect(state.players.every((player) => player.matches === 0 && player.misses === 0)).toBe(true);
+  });
+
+  it('solo START creates one player and defaults starter to player 1', () => {
+    const state = startedState();
+
+    expect(state.mode).toBe('solo');
+    expect(state.players).toHaveLength(1);
+    expect(state.currentPlayer).toBe(0);
+  });
+
+  it('a match credits the current player and keeps their turn', () => {
+    const state = startedVersus(2);
+    const after = playPair(state, 'pair-0-a', 'pair-0-b');
+
+    expect(after.phase).toBe('idle');
+    expect(after.currentPlayer).toBe(0);
+    expect(after.players[0]?.matches).toBe(1);
+    expect(after.players[1]?.matches).toBe(0);
+    expect(after.winner).toBeNull();
+  });
+
+  it('a miss is charged to the current player and passes the turn', () => {
+    const state = startedVersus(2);
+    const after = playPair(state, 'pair-0-a', 'pair-1-a');
+
+    expect(after.phase).toBe('idle');
+    expect(after.currentPlayer).toBe(1);
+    expect(after.players[0]?.misses).toBe(1);
+    expect(after.players[1]?.misses).toBe(0);
+    expect(after.moves).toBe(1);
+    expect(after.misses).toBe(1);
+  });
+
+  it('credits each player and declares the higher pair count the winner', () => {
+    let state = startedVersus(2);
+    state = playPair(state, 'pair-0-a', 'pair-1-a');
+    expect(state.currentPlayer).toBe(1);
+
+    state = playPair(state, 'pair-0-a', 'pair-0-b');
+    expect(state.currentPlayer).toBe(1);
+    expect(state.players[1]?.matches).toBe(1);
+
+    state = playPair(state, 'pair-1-a', 'pair-1-b');
+    expect(state.phase).toBe('won');
+    expect(state.winner).toBe(1);
+    expect(state.players[0]?.matches).toBe(0);
+    expect(state.players[1]?.matches).toBe(2);
+  });
+
+  it('declares a tie when both players find the same number of pairs', () => {
+    let state = startedVersus(4);
+
+    state = playPair(state, 'pair-0-a', 'pair-0-b');
+    state = playPair(state, 'pair-1-a', 'pair-1-b');
+    state = playPair(state, 'pair-2-a', 'pair-3-a');
+    expect(state.currentPlayer).toBe(1);
+
+    state = playPair(state, 'pair-2-a', 'pair-2-b');
+    state = playPair(state, 'pair-3-a', 'pair-3-b');
+
+    expect(state.phase).toBe('won');
+    expect(state.players[0]?.matches).toBe(2);
+    expect(state.players[1]?.matches).toBe(2);
+    expect(state.winner).toBe('tie');
+  });
+
+  it('a fresh START clears players, turn, and winner', () => {
+    let state = startedVersus(2);
+    state = playPair(state, 'pair-0-a', 'pair-0-b');
+    state = playPair(state, 'pair-1-a', 'pair-1-b');
+    expect(state.winner).toBe(0);
+
+    const fresh = startedVersus(2, 11, 1);
+
+    expect(fresh.phase).toBe('idle');
+    expect(fresh.currentPlayer).toBe(1);
+    expect(fresh.winner).toBeNull();
+    expect(fresh.players.every((player) => player.matches === 0 && player.misses === 0)).toBe(true);
+  });
+});
