@@ -179,6 +179,22 @@ variables. Build and serve the `dist/` directory with any static host:
 npm run build
 ```
 
+### GitHub Pages
+
+The repo includes `.github/workflows/deploy.yml` and `vite.config.ts` with a
+relative base (`base: './'`), so the game works from a project subpath such as
+`https://<user>.github.io/echo-cards/`.
+
+One-time setup:
+
+1. Push this project to a GitHub repository with `main` as the default branch.
+2. On GitHub, open **Settings → Pages** and set **Source** to
+   **GitHub Actions**.
+3. Push to `main` (or run the **Deploy to GitHub Pages** workflow manually
+   from the **Actions** tab).
+4. Wait for the workflow to finish; the site URL appears in the workflow's
+   `deploy` job and under **Settings → Pages**.
+
 ## Development rules
 
 Project conventions (layering rules, accessibility requirements, bundle-size
